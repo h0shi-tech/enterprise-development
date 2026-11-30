@@ -3,7 +3,7 @@
 Лабораторные по курсу «Разработка корпоративных приложений», вариант 51.
 Репозиторий курса: https://github.com/itsecd/enterprise-development
 
-Предметная область — ветеринарная клиника. База в третьей лабораторной будет PostgreSQL, обмен с генератором данных в четвёртой — Kafka.
+Предметная область — ветеринарная клиника. База в третьей лабораторной — PostgreSQL, обмен с генератором данных в четвёртой — Kafka.
 
 ## О чём проект
 
@@ -47,6 +47,119 @@ Swagger: http://localhost:5081/swagger
 
 Запрос приёмов за текущий месяц на сервере смотрит локальное время процесса. В тесте этого запроса время зафиксировано на 15 сентября 2026, чтобы кабинет 101 сверялся с сентябрьскими записями.
 
+## Лабораторная 3
+
+Хранение перенесено из памяти в PostgreSQL. Доступ к данным — EF Core 10 и Npgsql, миграции лежат в `src/VetClinic.Infrastructure.Postgres/Migrations`. Начальные данные входят в миграцию `InitialCreate`, отдельного скрипта заполнения нет.
+
+Таблицы и связи:
+
+- `breeds` — породы, уникальная пара `(name, species)`;
+- `specializations` — специализации, уникальная пара `(name, species)`;
+- `owners` — владельцы;
+- `pets` — питомцы, внешние ключи на породу и владельца, проверка `weight > 0`;
+- `veterinarians` — врачи, уникальный номер паспорта, внешний ключ на специализацию;
+- `appointments` — приёмы, внешние ключи на питомца и врача, индекс `(room_number, visit_date_time)`.
+
+Удаление справочников и связанных сущностей ограничено (`ON DELETE RESTRICT`): породу с питомцами, специализацию с врачами, владельца с питомцами, питомца или врача с приёмами удалить нельзя. Те же правила проверяются в репозиториях, чтобы вернуть 409, а не ошибку базы.
+
+Перечисления хранятся строками (`Cat`, `Dog`, ...), дата и время приёма — `timestamp` без часового пояса, потому что в предметной области это местное время клиники.
+
+```mermaid
+erDiagram
+    breeds ||--o{ pets : "breed_id"
+    owners ||--o{ pets : "owner_id"
+    specializations ||--o{ veterinarians : "specialization_id"
+    pets ||--o{ appointments : "pet_id"
+    veterinarians ||--o{ appointments : "veterinarian_id"
+
+    breeds {
+        int id PK
+        varchar name
+        varchar species
+    }
+    owners {
+        int id PK
+        varchar full_name
+        varchar phone_number
+        varchar address
+    }
+    pets {
+        int id PK
+        int breed_id FK
+        int owner_id FK
+        varchar name
+        date birth_date
+        double weight
+    }
+    specializations {
+        int id PK
+        varchar name
+        varchar species
+    }
+    veterinarians {
+        int id PK
+        int specialization_id FK
+        varchar passport_number
+        varchar full_name
+        int birth_year
+        int experience_years
+    }
+    appointments {
+        int id PK
+        int pet_id FK
+        int veterinarian_id FK
+        timestamp visit_date_time
+        varchar room_number
+        boolean is_follow_up
+    }
+```
+
+### Запуск через Aspire
+
+```
+dotnet run --project src/VetClinic.AppHost --launch-profile http
+```
+
+Aspire поднимает контейнер PostgreSQL, создаёт базу `vetclinic`, запускает API и передаёт ему строку подключения. API при старте применяет миграции.
+
+- Dashboard: http://localhost:15100
+- Swagger: http://localhost:5081/swagger
+- Проверка состояния: http://localhost:5081/health
+
+Данные PostgreSQL сохраняются в томе `vetclinic-postgres-data`.
+
+### Запуск без Aspire
+
+Если нужен только сервер, базу можно поднять в Docker:
+
+```
+docker run --rm -d --name vetclinic-postgres \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=vetclinic \
+  -p 5432:5432 \
+  postgres:18
+
+dotnet run --project src/VetClinic.Api
+```
+
+Строка подключения для локального запуска лежит в `src/VetClinic.Api/appsettings.Development.json`. Через Aspire она переопределяется переменной окружения.
+
+### Миграции
+
+```
+dotnet tool restore
+
+dotnet ef migrations add <Имя> \
+  --project src/VetClinic.Infrastructure.Postgres \
+  --startup-project src/VetClinic.Infrastructure.Postgres
+
+dotnet ef database update \
+  --project src/VetClinic.Infrastructure.Postgres \
+  --startup-project src/VetClinic.Infrastructure.Postgres
+```
+
+При обычном запуске сервера `MigrateClinicDatabaseAsync` применяет миграции автоматически и несколько раз повторяет попытку, пока PostgreSQL поднимается.
+
 ## Сборка и тесты
 
 Нужен .NET SDK 10.
@@ -58,4 +171,6 @@ dotnet test --solution VetClinic.slnx --configuration Release --no-build
 
 Ключ `--solution` нужен, потому что тесты запускаются через Microsoft Testing Platform.
 
-Проекты: `VetClinic.Domain` — сущности и данные, `VetClinic.Contracts` — DTO, `VetClinic.Application` — службы, `VetClinic.Infrastructure.InMemory` — репозитории в памяти, `VetClinic.Api` — сервер, `VetClinic.Tests` — тесты.
+Тесты репозиториев и API работают на SQLite в памяти, чтобы не требовать Docker в CI. Сам сервер и миграции проверялись на PostgreSQL. В тестах 53 проверки: пять аналитических запросов, CRUD, правила предметной области и коды ответов API.
+
+Проекты: `VetClinic.Domain` — сущности и данные, `VetClinic.Contracts` — DTO, `VetClinic.Application` — службы, `VetClinic.Infrastructure.Postgres` — EF Core, репозитории и миграции, `VetClinic.Api` — сервер, `VetClinic.AppHost` — оркестратор Aspire, `VetClinic.ServiceDefaults` — общие настройки Aspire, `VetClinic.Tests` — тесты.
