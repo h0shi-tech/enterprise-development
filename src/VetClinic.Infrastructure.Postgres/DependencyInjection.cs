@@ -15,6 +15,8 @@ public static class DependencyInjection
                 maxRetryDelay: TimeSpan.FromSeconds(3),
                 errorCodesToAdd: null)));
 
+        services.AddHealthChecks().AddDbContextCheck<VetClinicDbContext>("postgres");
+
         return services.AddClinicRepositories();
     }
 
@@ -30,8 +32,6 @@ public static class DependencyInjection
         services.AddScoped<IPetRepository, PetRepository>();
         services.AddScoped<IVeterinarianRepository, VeterinarianRepository>();
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
-
-        services.AddHealthChecks().AddDbContextCheck<VetClinicDbContext>("postgres");
 
         return services;
     }

@@ -118,6 +118,24 @@ public class VetClinicApiTests
     }
 
     [Fact]
+    public async Task PostAppointment_WithUtcTimestamp_ReturnsCreated()
+    {
+        await using var factory = new VetClinicApiFactory();
+        var response = await factory.CreateClient().PostAsJsonAsync(
+            "/api/appointments",
+            new
+            {
+                petId = 1,
+                veterinarianId = 1,
+                visitDateTime = "2026-10-20T10:00:00Z",
+                roomNumber = "101"
+            },
+            Cancel);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
     public async Task GetOwnerPets_ReturnsPetsOfOwner()
     {
         await using var factory = new VetClinicApiFactory();

@@ -4,7 +4,7 @@ using VetClinic.Domain.Enums;
 namespace VetClinic.Domain.Data;
 
 /// <summary>
-/// Набор тестовых данных ветеринарной клиники, хранящийся в памяти
+/// Набор тестовых данных ветеринарной клиники: используется в unit-тестах и как источник начального заполнения БД
 /// </summary>
 public class VetClinicSeedData
 {

@@ -7,7 +7,7 @@ namespace VetClinic.Contracts.Specializations;
 public sealed class SpecializationEditDto
 {
     [Required(ErrorMessage = "Укажите название специализации.")]
-    [StringLength(120, MinimumLength = 1, ErrorMessage = "Название специализации должно содержать от 1 до 120 символов.")]
+    [StringLength(100, MinimumLength = 1, ErrorMessage = "Название специализации должно содержать от 1 до 100 символов.")]
     public required string Name { get; init; }
 
     [Required(ErrorMessage = "Укажите биологический вид.")]

@@ -233,6 +233,38 @@ public class ClinicServiceTests
     }
 
     [Fact]
+    public async Task CreateAppointment_WithUtcTime_StoresTimeWithoutZone()
+    {
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 9, 15, 12, 0, 0, TimeSpan.Zero));
+        using var clinic = new ClinicHarness(clock);
+
+        var created = await clinic.Appointments.CreateAsync(new AppointmentEditDto
+        {
+            PetId = 1,
+            VeterinarianId = 1,
+            VisitDateTime = new DateTime(2026, 10, 20, 10, 0, 0, DateTimeKind.Utc),
+            RoomNumber = "101"
+        }, Cancel);
+
+        Assert.Equal(DateTimeKind.Unspecified, created.VisitDateTime.Kind);
+        Assert.Equal(new DateTime(2026, 10, 20, 10, 0, 0), created.VisitDateTime);
+    }
+
+    [Fact]
+    public async Task CreateSpecialization_WithTooLongName_Throws()
+    {
+        using var clinic = new ClinicHarness();
+
+        await Assert.ThrowsAsync<DomainRuleException>(() => clinic.Specializations.CreateAsync(
+            new SpecializationEditDto
+            {
+                Name = new string('А', 101),
+                Species = AnimalSpecies.Cat
+            },
+            Cancel));
+    }
+
+    [Fact]
     public async Task CreatePet_AppearsInOwnerCollection()
     {
         using var clinic = new ClinicHarness();

@@ -107,7 +107,7 @@ public sealed class AppointmentService(
         logger.LogInformation("Запись на приём {AppointmentId} удалена", id);
     }
 
-    private static (int PetId, int VeterinarianId, DateTime VisitDateTime, string RoomNumber, bool IsFollowUp) Read(
+    private (int PetId, int VeterinarianId, DateTime VisitDateTime, string RoomNumber, bool IsFollowUp) Read(
         AppointmentEditDto dto)
     {
         DtoValidator.EnsureValid(dto);
@@ -120,8 +120,22 @@ public sealed class AppointmentService(
         return (
             DtoValidator.RequireId(dto.PetId, "Укажите питомца."),
             DtoValidator.RequireId(dto.VeterinarianId, "Укажите врача."),
-            visitDateTime,
+            NormalizeVisitDateTime(visitDateTime),
             DtoValidator.RequireText(dto.RoomNumber, "Укажите номер кабинета."),
             dto.IsFollowUp);
+    }
+
+    /// <summary>
+    /// Приводит время приёма к местному времени клиники без часового пояса:
+    /// PostgreSQL хранит его в timestamp without time zone.
+    /// </summary>
+    private DateTime NormalizeVisitDateTime(DateTime visitDateTime)
+    {
+        if (visitDateTime.Kind == DateTimeKind.Utc)
+        {
+            visitDateTime = TimeZoneInfo.ConvertTimeFromUtc(visitDateTime, time.LocalTimeZone);
+        }
+
+        return DateTime.SpecifyKind(visitDateTime, DateTimeKind.Unspecified);
     }
 }
