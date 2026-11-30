@@ -4,11 +4,17 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using VetClinic.Contracts.Appointments;
 using VetClinic.Contracts.Breeds;
 using VetClinic.Contracts.Owners;
 using VetClinic.Contracts.Pets;
 using VetClinic.Domain.Enums;
+using VetClinic.Infrastructure.Postgres;
 
 namespace VetClinic.Tests;
 
@@ -129,8 +135,31 @@ public class VetClinicApiTests
 
 public sealed class VetClinicApiFactory : WebApplicationFactory<Program>
 {
+    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+
+    public VetClinicApiFactory()
+    {
+        _connection.Open();
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton(_connection);
+            services.AddDbContext<VetClinicDbContext>(options => options.UseSqlite(_connection));
+        });
+    }
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var host = base.CreateHost(builder);
+
+        using var scope = host.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<VetClinicDbContext>().Database.EnsureCreated();
+
+        return host;
     }
 }

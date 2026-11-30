@@ -2,6 +2,8 @@ using VetClinic.Contracts.Appointments;
 using VetClinic.Contracts.Breeds;
 using VetClinic.Contracts.Owners;
 using VetClinic.Contracts.Pets;
+using VetClinic.Contracts.Specializations;
+using VetClinic.Contracts.Veterinarians;
 using VetClinic.Domain.Enums;
 using VetClinic.Domain.Exceptions;
 
@@ -14,7 +16,7 @@ public class ClinicServiceTests
     [Fact]
     public async Task VeterinariansOfCat_MatchLabQuery()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
 
         var ids = (await clinic.Veterinarians.GetBySpeciesAsync(AnimalSpecies.Cat, Cancel))
             .Select(veterinarian => veterinarian.Id)
@@ -26,7 +28,7 @@ public class ClinicServiceTests
     [Fact]
     public async Task PetsOfVeterinarian_AreOrderedByName()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
 
         var ids = (await clinic.Pets.GetByVeterinarianAsync(3, Cancel)).Select(pet => pet.Id).ToArray();
 
@@ -36,7 +38,7 @@ public class ClinicServiceTests
     [Fact]
     public async Task FollowUpsOfBreed_MatchLabQuery()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
 
         Assert.Equal(3, (await clinic.Appointments.CountFollowUpsAsync(1, Cancel)).Count);
         Assert.Equal(0, (await clinic.Appointments.CountFollowUpsAsync(7, Cancel)).Count);
@@ -45,7 +47,7 @@ public class ClinicServiceTests
     [Fact]
     public async Task OwnersWithSeveralPets_AreOrderedByFullName()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
 
         var ids = (await clinic.Owners.GetWithSeveralPetsAsync(Cancel)).Select(owner => owner.Id).ToArray();
 
@@ -56,7 +58,7 @@ public class ClinicServiceTests
     public async Task SeptemberAppointmentsInRoom101_MatchLabQuery()
     {
         var clock = new FixedTimeProvider(new DateTimeOffset(2026, 9, 15, 12, 0, 0, TimeSpan.Zero));
-        var clinic = new ClinicHarness(clock);
+        using var clinic = new ClinicHarness(clock);
 
         var ids = (await clinic.Appointments.GetCurrentMonthAsync("101", Cancel))
             .Select(appointment => appointment.Id)
@@ -68,7 +70,7 @@ public class ClinicServiceTests
     [Fact]
     public async Task NewBreed_DoesNotReuseDeletedIdentifier()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
         var created = await clinic.Breeds.CreateAsync(new BreedEditDto { Name = "Дворняга", Species = AnimalSpecies.Dog }, Cancel);
 
         await clinic.Breeds.DeleteAsync(created.Id, Cancel);
@@ -80,7 +82,7 @@ public class ClinicServiceTests
     [Fact]
     public async Task DeleteUsedBreed_Throws()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
 
         var exception = await Assert.ThrowsAsync<EntityInUseException>(() => clinic.Breeds.DeleteAsync(1, Cancel));
 
@@ -90,7 +92,7 @@ public class ClinicServiceTests
     [Fact]
     public async Task CreateAppointment_RejectsSpeciesMismatch()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
 
         var exception = await Assert.ThrowsAsync<DomainRuleException>(() => clinic.Appointments.CreateAsync(new AppointmentEditDto
         {
@@ -107,7 +109,7 @@ public class ClinicServiceTests
     [Fact]
     public async Task CreateBreed_WithoutSpecies_Throws()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
 
         await Assert.ThrowsAsync<DomainRuleException>(() => clinic.Breeds.CreateAsync(new BreedEditDto
         {
@@ -119,7 +121,7 @@ public class ClinicServiceTests
     [Fact]
     public async Task CreateOwner_RejectsInvalidPhone()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
 
         await Assert.ThrowsAsync<DomainRuleException>(() => clinic.Owners.CreateAsync(new OwnerEditDto
         {
@@ -132,7 +134,7 @@ public class ClinicServiceTests
     [Fact]
     public async Task SeedOwnerPhone_PassesValidation()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
         var owner = await clinic.Owners.GetByIdAsync(1, Cancel);
 
         var updated = await clinic.Owners.UpdateAsync(owner.Id, new OwnerEditDto
@@ -146,9 +148,94 @@ public class ClinicServiceTests
     }
 
     [Fact]
+    public async Task UpdateBreedSpecies_WithAppointmentsOfAnotherSpecies_Throws()
+    {
+        using var clinic = new ClinicHarness();
+
+        await Assert.ThrowsAsync<DomainRuleException>(() => clinic.Breeds.UpdateAsync(
+            1,
+            new BreedEditDto { Name = "Мейн-кун", Species = AnimalSpecies.Dog },
+            Cancel));
+    }
+
+    [Fact]
+    public async Task UpdateSpecializationSpecies_WithAppointmentsOfAnotherSpecies_Throws()
+    {
+        using var clinic = new ClinicHarness();
+
+        await Assert.ThrowsAsync<DomainRuleException>(() => clinic.Specializations.UpdateAsync(
+            1,
+            new SpecializationEditDto { Name = "Терапевт", Species = AnimalSpecies.Dog },
+            Cancel));
+    }
+
+    [Fact]
+    public async Task UpdateVeterinarianSpecialization_WithAppointmentsOfAnotherSpecies_Throws()
+    {
+        using var clinic = new ClinicHarness();
+        var veterinarian = await clinic.Veterinarians.GetByIdAsync(1, Cancel);
+
+        await Assert.ThrowsAsync<DomainRuleException>(() => clinic.Veterinarians.UpdateAsync(
+            veterinarian.Id,
+            new VeterinarianEditDto
+            {
+                PassportNumber = veterinarian.PassportNumber,
+                FullName = veterinarian.FullName,
+                SpecializationId = 3,
+                BirthYear = veterinarian.BirthYear,
+                ExperienceYears = veterinarian.ExperienceYears
+            },
+            Cancel));
+    }
+
+    [Fact]
+    public async Task UpdatePetBreed_WithAppointmentsOfAnotherSpecies_Throws()
+    {
+        using var clinic = new ClinicHarness();
+        var pet = await clinic.Pets.GetByIdAsync(1, Cancel);
+
+        await Assert.ThrowsAsync<DomainRuleException>(() => clinic.Pets.UpdateAsync(
+            pet.Id,
+            new PetEditDto
+            {
+                Name = pet.Name,
+                BreedId = 4,
+                OwnerId = pet.OwnerId,
+                BirthDate = pet.BirthDate,
+                Weight = pet.Weight
+            },
+            Cancel));
+    }
+
+    [Fact]
+    public async Task DeleteOwnerWithPets_Throws()
+    {
+        using var clinic = new ClinicHarness();
+
+        await Assert.ThrowsAsync<EntityInUseException>(() => clinic.Owners.DeleteAsync(1, Cancel));
+    }
+
+    [Fact]
+    public async Task CreateVeterinarian_WithDuplicatePassport_Throws()
+    {
+        using var clinic = new ClinicHarness();
+
+        await Assert.ThrowsAsync<DomainRuleException>(() => clinic.Veterinarians.CreateAsync(
+            new VeterinarianEditDto
+            {
+                PassportNumber = "4512 345678",
+                FullName = "Новый Врач Иванович",
+                SpecializationId = 1,
+                BirthYear = 1990,
+                ExperienceYears = 5
+            },
+            Cancel));
+    }
+
+    [Fact]
     public async Task CreatePet_AppearsInOwnerCollection()
     {
-        var clinic = new ClinicHarness();
+        using var clinic = new ClinicHarness();
 
         var created = await clinic.Pets.CreateAsync(new PetEditDto
         {

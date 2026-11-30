@@ -53,6 +53,25 @@ public class VetClinicSeedDataTests(VetClinicSeedData seed) : IClassFixture<VetC
     }
 
     /// <summary>
+    /// Внешние ключи согласованы с навигационными свойствами
+    /// </summary>
+    [Fact]
+    public void ForeignKeysMatchNavigations()
+    {
+        Assert.All(seed.Pets, pet =>
+        {
+            Assert.Equal(pet.Breed.Id, pet.BreedId);
+            Assert.Equal(pet.Owner.Id, pet.OwnerId);
+        });
+        Assert.All(seed.Veterinarians, veterinarian => Assert.Equal(veterinarian.Specialization.Id, veterinarian.SpecializationId));
+        Assert.All(seed.Appointments, appointment =>
+        {
+            Assert.Equal(appointment.Pet.Id, appointment.PetId);
+            Assert.Equal(appointment.Veterinarian.Id, appointment.VeterinarianId);
+        });
+    }
+
+    /// <summary>
     /// Врач принимает животных того вида, на котором специализируется
     /// </summary>
     [Fact]

@@ -13,12 +13,13 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddVetClinicApplication(this IServiceCollection services)
     {
-        services.AddSingleton<IBreedService, BreedService>();
-        services.AddSingleton<ISpecializationService, SpecializationService>();
-        services.AddSingleton<IOwnerService, OwnerService>();
-        services.AddSingleton<IPetService, PetService>();
-        services.AddSingleton<IVeterinarianService, VeterinarianService>();
-        services.AddSingleton<IAppointmentService, AppointmentService>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<IBreedService, BreedService>();
+        services.AddScoped<ISpecializationService, SpecializationService>();
+        services.AddScoped<IOwnerService, OwnerService>();
+        services.AddScoped<IPetService, PetService>();
+        services.AddScoped<IVeterinarianService, VeterinarianService>();
+        services.AddScoped<IAppointmentService, AppointmentService>();
         return services;
     }
 }

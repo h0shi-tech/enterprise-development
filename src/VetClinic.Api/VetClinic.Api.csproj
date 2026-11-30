@@ -12,8 +12,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\VetClinic.Application\VetClinic.Application.csproj" />
-    <ProjectReference Include="..\VetClinic.Infrastructure.InMemory\VetClinic.Infrastructure.InMemory.csproj" />
     <ProjectReference Include="..\VetClinic.Contracts\VetClinic.Contracts.csproj" />
+    <ProjectReference Include="..\VetClinic.Infrastructure.Postgres\VetClinic.Infrastructure.Postgres.csproj" />
+    <ProjectReference Include="..\VetClinic.ServiceDefaults\VetClinic.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>

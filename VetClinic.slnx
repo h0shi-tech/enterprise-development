@@ -4,7 +4,8 @@
     <Project Path="src/VetClinic.Application/VetClinic.Application.csproj" />
     <Project Path="src/VetClinic.Contracts/VetClinic.Contracts.csproj" />
     <Project Path="src/VetClinic.Domain/VetClinic.Domain.csproj" />
-    <Project Path="src/VetClinic.Infrastructure.InMemory/VetClinic.Infrastructure.InMemory.csproj" />
+    <Project Path="src/VetClinic.Infrastructure.Postgres/VetClinic.Infrastructure.Postgres.csproj" />
+    <Project Path="src/VetClinic.ServiceDefaults/VetClinic.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VetClinic.Tests/VetClinic.Tests.csproj" />

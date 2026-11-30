@@ -13,6 +13,16 @@ public class Pet
     public int Id { get; set; }
 
     /// <summary>
+    /// Идентификатор породы
+    /// </summary>
+    public int BreedId { get; set; }
+
+    /// <summary>
+    /// Идентификатор владельца
+    /// </summary>
+    public int OwnerId { get; set; }
+
+    /// <summary>
     /// Кличка
     /// </summary>
     public required string Name { get; set; }

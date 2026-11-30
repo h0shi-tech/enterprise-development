@@ -11,6 +11,11 @@ public class Veterinarian
     public int Id { get; set; }
 
     /// <summary>
+    /// Идентификатор специализации
+    /// </summary>
+    public int SpecializationId { get; set; }
+
+    /// <summary>
     /// Номер паспорта
     /// </summary>
     public required string PassportNumber { get; set; }

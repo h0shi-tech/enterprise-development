@@ -11,6 +11,16 @@ public class Appointment
     public int Id { get; set; }
 
     /// <summary>
+    /// Идентификатор питомца
+    /// </summary>
+    public int PetId { get; set; }
+
+    /// <summary>
+    /// Идентификатор врача
+    /// </summary>
+    public int VeterinarianId { get; set; }
+
+    /// <summary>
     /// Питомец, которого записали на приём
     /// </summary>
     public required Pet Pet { get; set; }

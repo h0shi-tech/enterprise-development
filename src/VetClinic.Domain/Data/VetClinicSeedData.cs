@@ -22,7 +22,20 @@ public class VetClinicSeedData
 
         foreach (var pet in Pets)
         {
+            pet.BreedId = pet.Breed.Id;
+            pet.OwnerId = pet.Owner.Id;
             pet.Owner.Pets.Add(pet);
+        }
+
+        foreach (var veterinarian in Veterinarians)
+        {
+            veterinarian.SpecializationId = veterinarian.Specialization.Id;
+        }
+
+        foreach (var appointment in Appointments)
+        {
+            appointment.PetId = appointment.Pet.Id;
+            appointment.VeterinarianId = appointment.Veterinarian.Id;
         }
     }
 
