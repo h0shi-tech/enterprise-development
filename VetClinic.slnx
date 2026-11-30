@@ -6,6 +6,7 @@
     <Project Path="src/VetClinic.Domain/VetClinic.Domain.csproj" />
     <Project Path="src/VetClinic.Infrastructure.Postgres/VetClinic.Infrastructure.Postgres.csproj" />
     <Project Path="src/VetClinic.ServiceDefaults/VetClinic.ServiceDefaults.csproj" />
+    <Project Path="src/VetClinic.AppHost/VetClinic.AppHost.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VetClinic.Tests/VetClinic.Tests.csproj" />
