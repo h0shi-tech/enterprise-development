@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Hosting;
-using Swashbuckle.AspNetCore;
 using VetClinic.Api.ExceptionHandling;
 using VetClinic.Application;
 using VetClinic.Infrastructure.Postgres;
@@ -19,20 +18,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddVetClinicApplication();
 
-if (builder.Environment.IsEnvironment("Testing"))
-{
-    // Тесты подключают собственный контекст SQLite.
-    builder.Services.AddClinicRepositories();
-}
-else
-{
-    var connectionString = builder.Configuration.GetConnectionString("vetclinic")
-        ?? throw new InvalidOperationException(
-            "Не задана строка подключения к PostgreSQL. Запустите приложение через Aspire "
-            + "или укажите ConnectionStrings:vetclinic в конфигурации.");
-
-    builder.Services.AddPostgresClinic(connectionString);
-}
+builder.AddPostgresClinic("vetclinic");
 
 var app = builder.Build();
 

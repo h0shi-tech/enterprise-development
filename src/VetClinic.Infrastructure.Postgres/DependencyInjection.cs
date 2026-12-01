@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using VetClinic.Domain.Interfaces;
 using VetClinic.Infrastructure.Postgres.Repositories;
 
@@ -7,22 +7,21 @@ namespace VetClinic.Infrastructure.Postgres;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddPostgresClinic(this IServiceCollection services, string connectionString)
+    /// <summary>
+    /// Подключение контекста через Aspire-интеграцию Npgsql: строка подключения,
+    /// повторные попытки, health-check, логирование и телеметрия.
+    /// </summary>
+    public static IHostApplicationBuilder AddPostgresClinic(
+        this IHostApplicationBuilder builder,
+        string connectionName)
     {
-        services.AddDbContext<VetClinicDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(3),
-                errorCodesToAdd: null)));
-
-        services.AddHealthChecks().AddDbContextCheck<VetClinicDbContext>("postgres");
-
-        return services.AddClinicRepositories();
+        builder.AddNpgsqlDbContext<VetClinicDbContext>(connectionName);
+        builder.Services.AddClinicRepositories();
+        return builder;
     }
 
     /// <summary>
-    /// Регистрация репозиториев и проверки состояния базы данных без выбора провайдера.
-    /// Используется тестами, которые подключают SQLite.
+    /// Регистрация репозиториев без выбора провайдера.
     /// </summary>
     public static IServiceCollection AddClinicRepositories(this IServiceCollection services)
     {

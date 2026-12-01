@@ -126,7 +126,7 @@ Aspire поднимает контейнер PostgreSQL, создаёт базу
 - Swagger: http://localhost:5081/swagger
 - Проверка состояния: http://localhost:5081/health
 
-Данные PostgreSQL сохраняются в томе `vetclinic-postgres-data`.
+При каждом запуске AppHost создаётся отдельный контейнер PostgreSQL с чистой базой.
 
 ### Запуск без Aspire
 
@@ -162,7 +162,7 @@ dotnet ef database update \
 
 ## Сборка и тесты
 
-Нужен .NET SDK 10.
+Нужен .NET SDK 10 и Docker для интеграционных тестов.
 
 ```
 dotnet build VetClinic.slnx --configuration Release
@@ -171,6 +171,6 @@ dotnet test --solution VetClinic.slnx --configuration Release --no-build
 
 Ключ `--solution` нужен, потому что тесты запускаются через Microsoft Testing Platform.
 
-Тесты репозиториев и API работают на SQLite в памяти, чтобы не требовать Docker в CI. Сам сервер и миграции проверялись на PostgreSQL. В тестах 56 проверок: пять аналитических запросов, CRUD, правила предметной области и коды ответов API.
+Юнит-тесты репозиториев работают на SQLite в памяти. Интеграционные тесты API запускают AppHost через `DistributedApplicationTestingBuilder`, поднимают PostgreSQL в контейнере и проверяют миграции, CRUD и аналитические запросы на реальной базе. В тестах 56 проверок: пять аналитических запросов, CRUD, правила предметной области и коды ответов API.
 
 Проекты: `VetClinic.Domain` — сущности и данные, `VetClinic.Contracts` — DTO, `VetClinic.Application` — службы, `VetClinic.Infrastructure.Postgres` — EF Core, репозитории и миграции, `VetClinic.Api` — сервер, `VetClinic.AppHost` — оркестратор Aspire, `VetClinic.ServiceDefaults` — общие настройки Aspire, `VetClinic.Tests` — тесты.
