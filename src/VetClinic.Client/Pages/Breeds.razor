@@ -1,0 +1,70 @@
+@page "/breeds"
+@inject ClinicApiClient Api
+
+<PageTitle>Породы</PageTitle>
+<h1>Породы</h1>
+
+<div class="toolbar">
+    <input class="form-control" placeholder="Поиск по названию…" @bind="_search" @bind:event="oninput" />
+</div>
+
+@if (_loading)
+{
+    <p>Загружаю породы…</p>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Название</th>
+                <th>Вид</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var breed in FilteredBreeds)
+            {
+                <tr>
+                    <td>@breed.Name</td>
+                    <td>@SpeciesNames.Label(breed.Species)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (FilteredBreeds.Count == 0)
+    {
+        <p>Ничего не найдено.</p>
+    }
+}
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+    private string _search = "";
+    private IReadOnlyList<BreedDto> _breeds = [];
+
+    private IReadOnlyList<BreedDto> FilteredBreeds =>
+        string.IsNullOrWhiteSpace(_search)
+            ? _breeds
+            : _breeds.Where(breed => breed.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _breeds = await Api.GetBreedsAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

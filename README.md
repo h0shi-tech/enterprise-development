@@ -197,6 +197,18 @@ curl http://localhost:5081/api/owners
 
 Юнит-тесты репозиториев работают на SQLite в памяти. Интеграционные тесты API запускают AppHost через `DistributedApplicationTestingBuilder`, поднимают PostgreSQL и Kafka, но отключают генератор, чтобы проверять стабильный seed. В тестах 58 проверок: пять аналитических запросов, CRUD, импорт контракта, правила предметной области и коды ответов API.
 
+## Лабораторная 5
+
+Добавлен клиент на Blazor WebAssembly — `VetClinic.Client`.
+
+- Клиент обращается к REST API через `ClinicApiClient`.
+- Реализованы страницы обзора, приёмов, питомцев, владельцев, врачей, пород и специализаций.
+- На странице приёмов можно создать и удалить запись через API.
+- Клиент запускается вместе с остальными проектами в Aspire AppHost.
+- API разрешает CORS для адреса клиента, который передаёт AppHost через `Client__Origin`.
+
+AppHost запускает клиент на `http://localhost:5226`, API — на `http://localhost:5081`. Адрес API для клиента задаётся в `src/VetClinic.Client/wwwroot/appsettings.json`.
+
 ## Сборка и тесты
 
 Нужен .NET SDK 10 и Docker для интеграционных тестов.
@@ -208,4 +220,4 @@ dotnet test --solution VetClinic.slnx --configuration Release --no-build
 
 Ключ `--solution` нужен, потому что тесты запускаются через Microsoft Testing Platform.
 
-Проекты: `VetClinic.Domain` — сущности и данные, `VetClinic.Contracts` — DTO, `VetClinic.Application` — службы, `VetClinic.Infrastructure.Postgres` — EF Core, репозитории и миграции, `VetClinic.Infrastructure.Kafka` — консьюмер Kafka, `VetClinic.Api` — сервер, `VetClinic.AppHost` — оркестратор Aspire, `VetClinic.ServiceDefaults` — общие настройки Aspire, `VetClinic.Generator` — генератор контрактов, `VetClinic.Tests` — тесты.
+Проекты: `VetClinic.Domain` — сущности и данные, `VetClinic.Contracts` — DTO, `VetClinic.Application` — службы, `VetClinic.Infrastructure.Postgres` — EF Core, репозитории и миграции, `VetClinic.Infrastructure.Kafka` — консьюмер Kafka, `VetClinic.Api` — сервер, `VetClinic.AppHost` — оркестратор Aspire, `VetClinic.ServiceDefaults` — общие настройки Aspire, `VetClinic.Generator` — генератор контрактов, `VetClinic.Client` — Blazor WebAssembly-клиент, `VetClinic.Tests` — тесты.

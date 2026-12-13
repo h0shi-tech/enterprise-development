@@ -1,0 +1,64 @@
+@page "/pets"
+@inject ClinicApiClient Api
+
+<PageTitle>Питомцы</PageTitle>
+<h1>Питомцы</h1>
+
+@if (_loading)
+{
+    <p>Загружаю питомцев…</p>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Кличка</th>
+                <th>Вид</th>
+                <th>Порода</th>
+                <th>Владелец</th>
+                <th>Дата рождения</th>
+                <th>Вес, кг</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var pet in _pets)
+            {
+                <tr>
+                    <td>@pet.Name</td>
+                    <td>@SpeciesNames.Label(pet.Species)</td>
+                    <td>@pet.BreedName</td>
+                    <td>@pet.OwnerFullName</td>
+                    <td>@pet.BirthDate.ToString("dd.MM.yyyy")</td>
+                    <td>@pet.Weight.ToString("0.##")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+    private IReadOnlyList<PetDto> _pets = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _pets = await Api.GetPetsAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

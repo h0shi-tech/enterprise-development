@@ -1,0 +1,133 @@
+@page "/"
+@inject ClinicApiClient Api
+
+<PageTitle>Ветклиника — обзор</PageTitle>
+
+<h1>Ветклиника</h1>
+<p class="lead">Клиент Blazor WebAssembly работает с REST API через Aspire.</p>
+
+@if (_loading)
+{
+    <p>Загружаю данные клиники…</p>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else
+{
+    <div class="stats-grid">
+        <a class="stat-card" href="breeds">
+            <span class="stat-value">@_breeds.Count</span>
+            <span class="stat-label">пород</span>
+        </a>
+        <a class="stat-card" href="pets">
+            <span class="stat-value">@_pets.Count</span>
+            <span class="stat-label">питомцев</span>
+        </a>
+        <a class="stat-card" href="owners">
+            <span class="stat-value">@_owners.Count</span>
+            <span class="stat-label">владельцев</span>
+        </a>
+        <a class="stat-card" href="veterinarians">
+            <span class="stat-value">@_veterinarians.Count</span>
+            <span class="stat-label">врачей</span>
+        </a>
+        <a class="stat-card" href="appointments">
+            <span class="stat-value">@_appointments.Count</span>
+            <span class="stat-label">приёмов</span>
+        </a>
+    </div>
+
+    <div class="panel">
+        <h2>Ближайшие приёмы</h2>
+        @if (_appointments.Count == 0)
+        {
+            <p>Пока нет записей на приём.</p>
+        }
+        else
+        {
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Питомец</th>
+                        <th>Врач</th>
+                        <th>Кабинет</th>
+                        <th>Повторный</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var appointment in _appointments.OrderBy(a => a.VisitDateTime).Take(5))
+                    {
+                        <tr>
+                            <td>@appointment.VisitDateTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@appointment.PetName</td>
+                            <td>@appointment.VeterinarianFullName</td>
+                            <td>@appointment.RoomNumber</td>
+                            <td>@(appointment.IsFollowUp ? "Да" : "Нет")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <div class="panel">
+        <h2>Владельцы с несколькими питомцами</h2>
+        @if (_ownersWithSeveralPets.Count == 0)
+        {
+            <p>Нет владельцев с несколькими питомцами.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var owner in _ownersWithSeveralPets)
+                {
+                    <li>@owner.FullName — @owner.PetCount питомца(ев)</li>
+                }
+            </ul>
+        }
+    </div>
+}
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+    private IReadOnlyList<BreedDto> _breeds = [];
+    private IReadOnlyList<PetDto> _pets = [];
+    private IReadOnlyList<OwnerDto> _owners = [];
+    private IReadOnlyList<VeterinarianDto> _veterinarians = [];
+    private IReadOnlyList<AppointmentDto> _appointments = [];
+    private IReadOnlyList<OwnerDto> _ownersWithSeveralPets = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var breeds = Api.GetBreedsAsync();
+            var pets = Api.GetPetsAsync();
+            var owners = Api.GetOwnersAsync();
+            var veterinarians = Api.GetVeterinariansAsync();
+            var appointments = Api.GetAppointmentsAsync();
+            var severalPets = Api.GetOwnersWithSeveralPetsAsync();
+
+            await Task.WhenAll(breeds, pets, owners, veterinarians, appointments, severalPets);
+
+            _breeds = await breeds;
+            _pets = await pets;
+            _owners = await owners;
+            _veterinarians = await veterinarians;
+            _appointments = await appointments;
+            _ownersWithSeveralPets = await severalPets;
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

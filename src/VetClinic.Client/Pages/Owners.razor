@@ -1,0 +1,60 @@
+@page "/owners"
+@inject ClinicApiClient Api
+
+<PageTitle>Владельцы</PageTitle>
+<h1>Владельцы</h1>
+
+@if (_loading)
+{
+    <p>Загружаю владельцев…</p>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ФИО</th>
+                <th>Телефон</th>
+                <th>Адрес</th>
+                <th>Питомцев</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var owner in _owners)
+            {
+                <tr>
+                    <td>@owner.FullName</td>
+                    <td>@owner.PhoneNumber</td>
+                    <td>@(owner.Address ?? "—")</td>
+                    <td>@owner.PetCount</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+    private IReadOnlyList<OwnerDto> _owners = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _owners = await Api.GetOwnersAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

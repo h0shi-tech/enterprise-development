@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\VetClinic.Api\VetClinic.Api.csproj" />
+    <ProjectReference Include="..\VetClinic.Client\VetClinic.Client.csproj" />
     <ProjectReference Include="..\VetClinic.Generator\VetClinic.Generator.csproj" />
   </ItemGroup>
 

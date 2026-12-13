@@ -17,6 +17,16 @@ builder.Services.AddControllers()
 builder.Services.AddSwaggerGen();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+
+var clientOrigin = builder.Configuration["Client:Origin"];
+if (!string.IsNullOrWhiteSpace(clientOrigin))
+{
+    builder.Services.AddCors(options =>
+        options.AddDefaultPolicy(policy =>
+            policy.WithOrigins(clientOrigin)
+                .AllowAnyHeader()
+                .AllowAnyMethod()));
+}
 builder.Services.AddVetClinicApplication();
 
 builder.AddPostgresClinic("vetclinic");
@@ -26,6 +36,11 @@ builder.AddKafkaConsumer("kafka");
 var app = builder.Build();
 
 app.UseExceptionHandler();
+
+if (!string.IsNullOrWhiteSpace(clientOrigin))
+{
+    app.UseCors();
+}
 
 if (app.Environment.IsDevelopment())
 {

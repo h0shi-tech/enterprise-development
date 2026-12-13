@@ -430,4 +430,4 @@ FodyWeavers.xsd
 # Local build and Aspire caches
 .nuget/
 .aspire-home/
-.aspire-lab4-home/
+.aspire-*/

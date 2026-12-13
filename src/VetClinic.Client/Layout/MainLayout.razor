@@ -1,0 +1,19 @@
+@inherits LayoutComponentBase
+@inject IConfiguration Configuration
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <span>Клиент Blazor WebAssembly</span>
+            <a href="@($"{Configuration["ApiBaseUrl"]}swagger")" target="_blank">Swagger API</a>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>

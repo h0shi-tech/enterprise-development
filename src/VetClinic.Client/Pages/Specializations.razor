@@ -1,0 +1,56 @@
+@page "/specializations"
+@inject ClinicApiClient Api
+
+<PageTitle>Специализации</PageTitle>
+<h1>Специализации</h1>
+
+@if (_loading)
+{
+    <p>Загружаю специализации…</p>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Название</th>
+                <th>Вид</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var specialization in _specializations)
+            {
+                <tr>
+                    <td>@specialization.Name</td>
+                    <td>@SpeciesNames.Label(specialization.Species)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+    private IReadOnlyList<SpecializationDto> _specializations = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _specializations = await Api.GetSpecializationsAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

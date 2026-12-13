@@ -1,0 +1,60 @@
+@page "/veterinarians"
+@inject ClinicApiClient Api
+
+<PageTitle>Врачи</PageTitle>
+<h1>Врачи</h1>
+
+@if (_loading)
+{
+    <p>Загружаю врачей…</p>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ФИО</th>
+                <th>Специализация</th>
+                <th>Вид</th>
+                <th>Стаж</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var veterinarian in _veterinarians)
+            {
+                <tr>
+                    <td>@veterinarian.FullName</td>
+                    <td>@veterinarian.SpecializationName</td>
+                    <td>@SpeciesNames.Label(veterinarian.Species)</td>
+                    <td>@veterinarian.ExperienceYears</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+    private IReadOnlyList<VeterinarianDto> _veterinarians = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _veterinarians = await Api.GetVeterinariansAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}
