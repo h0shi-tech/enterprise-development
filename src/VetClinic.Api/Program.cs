@@ -23,7 +23,9 @@ if (!string.IsNullOrWhiteSpace(clientOrigin))
 {
     builder.Services.AddCors(options =>
         options.AddDefaultPolicy(policy =>
-            policy.WithOrigins(clientOrigin)
+            policy.SetIsOriginAllowed(origin =>
+                    string.Equals(origin, clientOrigin, StringComparison.OrdinalIgnoreCase)
+                    || (Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback))
                 .AllowAnyHeader()
                 .AllowAnyMethod()));
 }

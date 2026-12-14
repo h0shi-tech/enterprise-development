@@ -15,7 +15,7 @@ namespace VetClinic.Client.Services;
 /// </summary>
 public sealed class ClinicApiClient(HttpClient httpClient)
 {
-    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
+    private static readonly JsonSerializerOptions _jsonOptions = CreateJsonOptions();
 
     public Task<IReadOnlyList<BreedDto>> GetBreedsAsync(CancellationToken cancellationToken = default)
         => GetListAsync<BreedDto>("api/breeds", cancellationToken);
@@ -49,7 +49,20 @@ public sealed class ClinicApiClient(HttpClient httpClient)
         AppointmentEditDto appointment,
         CancellationToken cancellationToken = default)
     {
-        using var response = await httpClient.PostAsJsonAsync("api/appointments", appointment, JsonOptions, cancellationToken);
+        using var response = await httpClient.PostAsJsonAsync("api/appointments", appointment, _jsonOptions, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+    }
+
+    public async Task UpdateAppointmentAsync(
+        int id,
+        AppointmentEditDto appointment,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.PutAsJsonAsync(
+            $"api/appointments/{id}",
+            appointment,
+            _jsonOptions,
+            cancellationToken);
         await EnsureSuccessAsync(response, cancellationToken);
     }
 
@@ -65,7 +78,7 @@ public sealed class ClinicApiClient(HttpClient httpClient)
     {
         using var response = await httpClient.GetAsync(path, cancellationToken);
         await EnsureSuccessAsync(response, cancellationToken);
-        return await response.Content.ReadFromJsonAsync<List<T>>(JsonOptions, cancellationToken)
+        return await response.Content.ReadFromJsonAsync<List<T>>(_jsonOptions, cancellationToken)
             ?? [];
     }
 
@@ -84,7 +97,7 @@ public sealed class ClinicApiClient(HttpClient httpClient)
         {
             try
             {
-                var problem = await response.Content.ReadFromJsonAsync<ApiProblem>(JsonOptions, cancellationToken);
+                var problem = await response.Content.ReadFromJsonAsync<ApiProblem>(_jsonOptions, cancellationToken);
                 var errors = problem?.Errors?.Values.SelectMany(messages => messages).ToArray();
                 message = errors is { Length: > 0 }
                     ? string.Join(" ", errors)

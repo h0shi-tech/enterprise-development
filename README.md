@@ -203,11 +203,11 @@ curl http://localhost:5081/api/owners
 
 - Клиент обращается к REST API через `ClinicApiClient`.
 - Реализованы страницы обзора, приёмов, питомцев, владельцев, врачей, пород и специализаций.
-- На странице приёмов можно создать и удалить запись через API.
+- На странице приёмов можно создать, изменить и удалить запись через API.
 - Клиент запускается вместе с остальными проектами в Aspire AppHost.
-- API разрешает CORS для адреса клиента, который передаёт AppHost через `Client__Origin`.
+- API разрешает CORS для адреса клиента, который передаёт AppHost через `Client__Origin`, и для loopback-адресов локальной разработки.
 
-AppHost запускает клиент на `http://localhost:5226`, API — на `http://localhost:5081`. Адрес API для клиента задаётся в `src/VetClinic.Client/wwwroot/appsettings.json`.
+AppHost запускает клиент на `http://localhost:5226`, API — на `http://localhost:5081`. Клиент не открывает браузер автоматически: переходи к нему по endpoint клиента в dashboard Aspire или по адресу выше. Адрес API для клиента задаётся в `src/VetClinic.Client/wwwroot/appsettings.json`.
 
 ## Сборка и тесты
 

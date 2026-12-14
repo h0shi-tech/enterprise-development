@@ -22,9 +22,9 @@ else
 
     <div class="split">
         <div class="panel">
-            <h2>Новый приём</h2>
+            <h2>@(_editingId is null ? "Новый приём" : "Изменение приёма")</h2>
 
-            <EditForm Model="_form" OnValidSubmit="CreateAsync">
+            <EditForm Model="_form" OnValidSubmit="SaveAsync">
                 <DataAnnotationsValidator />
                 <ValidationSummary />
 
@@ -66,8 +66,14 @@ else
                 </div>
 
                 <button type="submit" class="btn btn-primary" disabled="@_saving">
-                    @(_saving ? "Сохраняю…" : "Создать приём")
+                    @(_saving ? "Сохраняю…" : _editingId is null ? "Создать приём" : "Сохранить изменения")
                 </button>
+                @if (_editingId is not null)
+                {
+                    <button type="button" class="btn btn-outline-secondary ms-2" @onclick="CancelEdit">
+                        Отмена
+                    </button>
+                }
             </EditForm>
         </div>
 
@@ -103,7 +109,11 @@ else
                                 <td>@appointment.VeterinarianFullName</td>
                                 <td>@appointment.RoomNumber</td>
                                 <td>@(appointment.IsFollowUp ? "Да" : "Нет")</td>
-                                <td>
+                                <td class="text-nowrap">
+                                    <button class="btn btn-sm btn-outline-primary me-1"
+                                            @onclick="() => Edit(appointment)">
+                                        Изменить
+                                    </button>
                                     <button class="btn btn-sm btn-outline-danger"
                                             @onclick="() => DeleteAsync(appointment.Id)">
                                         Удалить
@@ -127,6 +137,7 @@ else
     private IReadOnlyList<PetDto> _pets = [];
     private IReadOnlyList<VeterinarianDto> _veterinarians = [];
     private AppointmentFormModel _form = NewForm();
+    private int? _editingId;
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
@@ -155,7 +166,7 @@ else
         }
     }
 
-    private async Task CreateAsync()
+    private async Task SaveAsync()
     {
         _saving = true;
         _error = null;
@@ -163,8 +174,18 @@ else
 
         try
         {
-            await Api.CreateAppointmentAsync(_form.ToDto());
-            _message = "Приём создан.";
+            if (_editingId is { } id)
+            {
+                await Api.UpdateAppointmentAsync(id, _form.ToDto());
+                _message = "Приём изменён.";
+            }
+            else
+            {
+                await Api.CreateAppointmentAsync(_form.ToDto());
+                _message = "Приём создан.";
+            }
+
+            _editingId = null;
             _form = NewForm();
             await LoadAsync();
         }
@@ -178,6 +199,29 @@ else
         }
     }
 
+    private void Edit(AppointmentDto appointment)
+    {
+        _error = null;
+        _message = null;
+        _editingId = appointment.Id;
+        _form = new AppointmentFormModel
+        {
+            PetId = appointment.PetId,
+            VeterinarianId = appointment.VeterinarianId,
+            VisitDateTime = appointment.VisitDateTime,
+            RoomNumber = appointment.RoomNumber,
+            IsFollowUp = appointment.IsFollowUp
+        };
+    }
+
+    private void CancelEdit()
+    {
+        _editingId = null;
+        _form = NewForm();
+        _error = null;
+        _message = null;
+    }
+
     private async Task DeleteAsync(int id)
     {
         _error = null;
@@ -186,6 +230,12 @@ else
         try
         {
             await Api.DeleteAppointmentAsync(id);
+            if (_editingId == id)
+            {
+                _editingId = null;
+                _form = NewForm();
+            }
+
             _message = "Приём удалён.";
             await LoadAsync();
         }

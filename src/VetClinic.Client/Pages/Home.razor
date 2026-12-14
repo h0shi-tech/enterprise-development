@@ -74,6 +74,49 @@ else
     </div>
 
     <div class="panel">
+        <h2>Приёмы текущего месяца в кабинете</h2>
+        <div class="toolbar">
+            <input class="form-control" placeholder="Номер кабинета" @bind="_roomNumber" />
+            <button class="btn btn-primary" @onclick="LoadRoomAppointmentsAsync" disabled="@_roomLoading">
+                @(_roomLoading ? "Загружаю…" : "Показать")
+            </button>
+        </div>
+
+        @if (_roomError is not null)
+        {
+            <div class="alert alert-danger">@_roomError</div>
+        }
+        @if (_roomAppointments.Count == 0)
+        {
+            <p>В этом кабинете пока нет приёмов за текущий месяц.</p>
+        }
+        else
+        {
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Питомец</th>
+                        <th>Врач</th>
+                        <th>Повторный</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var appointment in _roomAppointments.OrderBy(a => a.VisitDateTime))
+                    {
+                        <tr>
+                            <td>@appointment.VisitDateTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@appointment.PetName</td>
+                            <td>@appointment.VeterinarianFullName</td>
+                            <td>@(appointment.IsFollowUp ? "Да" : "Нет")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <div class="panel">
         <h2>Владельцы с несколькими питомцами</h2>
         @if (_ownersWithSeveralPets.Count == 0)
         {
@@ -100,6 +143,10 @@ else
     private IReadOnlyList<VeterinarianDto> _veterinarians = [];
     private IReadOnlyList<AppointmentDto> _appointments = [];
     private IReadOnlyList<OwnerDto> _ownersWithSeveralPets = [];
+    private IReadOnlyList<AppointmentDto> _roomAppointments = [];
+    private string _roomNumber = "101";
+    private string? _roomError;
+    private bool _roomLoading;
 
     protected override async Task OnInitializedAsync()
     {
@@ -128,6 +175,25 @@ else
         finally
         {
             _loading = false;
+        }
+    }
+
+    private async Task LoadRoomAppointmentsAsync()
+    {
+        _roomLoading = true;
+        _roomError = null;
+
+        try
+        {
+            _roomAppointments = await Api.GetCurrentMonthAppointmentsAsync(_roomNumber);
+        }
+        catch (Exception exception)
+        {
+            _roomError = exception.Message;
+        }
+        finally
+        {
+            _roomLoading = false;
         }
     }
 }
